@@ -49,35 +49,27 @@ class DeltaOptimizer:
             print(message)
     
     def analyze_table(self, table_path: str) -> Dict[str, Any]:
-        """Analyze table structure and file statistics"""
+        """Read Delta transaction metadata without treating table rows as file metadata."""
         from delta.tables import DeltaTable
+
         delta_table = DeltaTable.forPath(self.spark, table_path)
-        safe_path = table_path.replace(chr(96), chr(96) * 2)
         detail = delta_table.detail().collect()[0]
-        
-        file_stats_query = f"""
-            SELECT 
-                COUNT(*) as num_files,
-                SUM(size) as total_bytes,
-                AVG(size) as avg_bytes,
-                MIN(size) as min_bytes,
-                MAX(size) as max_bytes,
-                STDDEV(size) as stddev_bytes
-            FROM delta.`{safe_path}`
-        """
-        
-        stats = self.spark.sql(file_stats_query).collect()[0]
-        
+        num_files = int(detail.get("numFiles", 0) or 0)
+        total_bytes = int(detail.get("sizeInBytes", 0) or 0)
+        average_bytes = total_bytes / num_files if num_files else 0
+
+        # DESCRIBE DETAIL exposes aggregate file metadata, not per-file size distribution.
+        # Keep distribution fields explicitly unknown rather than fabricating precision.
         return {
-            'num_files': stats['num_files'],
-            'total_size_mb': stats['total_bytes'] / (1024 * 1024) if stats['total_bytes'] else 0,
-            'avg_file_size_mb': stats['avg_bytes'] / (1024 * 1024) if stats['avg_bytes'] else 0,
-            'min_file_size_mb': stats['min_bytes'] / (1024 * 1024) if stats['min_bytes'] else 0,
-            'max_file_size_mb': stats['max_bytes'] / (1024 * 1024) if stats['max_bytes'] else 0,
-            'stddev_file_size_mb': stats['stddev_bytes'] / (1024 * 1024) if stats['stddev_bytes'] else 0,
-            'partition_columns': detail.get('partitionColumns', [])
+            "num_files": num_files,
+            "total_size_mb": total_bytes / (1024 * 1024),
+            "avg_file_size_mb": average_bytes / (1024 * 1024),
+            "min_file_size_mb": None,
+            "max_file_size_mb": None,
+            "stddev_file_size_mb": None,
+            "partition_columns": detail.get("partitionColumns", []) or [],
         }
-    
+
     def recommend_zorder_columns(
         self,
         table_path: str,
