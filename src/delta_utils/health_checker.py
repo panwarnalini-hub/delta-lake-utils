@@ -1,6 +1,9 @@
-from pyspark.sql import SparkSession
-from delta.tables import DeltaTable
-from typing import Dict, List, Any, Optional
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Dict, List, Any, Optional
+
+if TYPE_CHECKING:
+    from pyspark.sql import SparkSession
 from dataclasses import dataclass
 from enum import Enum
 
@@ -62,12 +65,13 @@ class DeltaHealthChecker:
     def _check_small_files(self, table_path: str) -> Optional[HealthIssue]:
         """Check for excessive small files"""
         try:
+            safe_path = table_path.replace(chr(96), chr(96) * 2)
             query = f"""
                 SELECT 
                     COUNT(*) as total_files,
                     SUM(CASE WHEN size < {self.SMALL_FILE_THRESHOLD_MB * 1024 * 1024} 
                         THEN 1 ELSE 0 END) as small_files
-                FROM delta.`{table_path}`
+                FROM delta.`{safe_path}`
             """
             stats = self.spark.sql(query).collect()[0]
             
