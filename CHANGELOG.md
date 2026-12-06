@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 — 2026-12-06 (release candidate)
+## 2.0.0 — 2026-12-06 (release candidate)
 
 - Raise supported Python floor to 3.10.
 - Refresh Spark, Delta Spark, Click, and pandas dependency ranges.
