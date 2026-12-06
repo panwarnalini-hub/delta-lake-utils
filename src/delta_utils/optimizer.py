@@ -53,7 +53,7 @@ class DeltaOptimizer:
         from delta.tables import DeltaTable
 
         delta_table = DeltaTable.forPath(self.spark, table_path)
-        detail = delta_table.detail().collect()[0]
+        detail = delta_table.detail().collect()[0].asDict(recursive=True)
         num_files = int(detail.get("numFiles", 0) or 0)
         total_bytes = int(detail.get("sizeInBytes", 0) or 0)
         average_bytes = total_bytes / num_files if num_files else 0
