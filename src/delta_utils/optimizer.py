@@ -47,6 +47,7 @@ class DeltaOptimizer:
     def analyze_table(self, table_path: str) -> Dict[str, Any]:
         """Analyze table structure and file statistics"""
         delta_table = DeltaTable.forPath(self.spark, table_path)
+        safe_path = table_path.replace(chr(96), chr(96) * 2)
         detail = delta_table.detail().collect()[0]
         
         file_stats_query = f"""
@@ -57,7 +58,7 @@ class DeltaOptimizer:
                 MIN(size) as min_bytes,
                 MAX(size) as max_bytes,
                 STDDEV(size) as stddev_bytes
-            FROM delta.`{table_path}`
+            FROM delta.`{safe_path}`
         """
         
         stats = self.spark.sql(file_stats_query).collect()[0]
@@ -73,45 +74,49 @@ class DeltaOptimizer:
         }
     
     def recommend_zorder_columns(
-        self, 
-        table_path: str, 
+        self,
+        table_path: str,
         max_columns: int = MAX_ZORDER_COLUMNS
     ) -> List[str]:
-        """Recommend Z-ORDER columns based on column characteristics"""
+        """
+        Estimate Z-ORDER candidates with one approximate aggregate scan.
+
+        This workload-agnostic heuristic is not a substitute for query history.
+        Evaluate platform-managed optimization and liquid clustering first.
+        """
+        from pyspark.sql import functions as F
+
         df = self.spark.read.format("delta").load(table_path)
-        total_count = df.count()
-        
+        eligible = []
+        expressions = []
+        for index, field in enumerate(df.schema.fields):
+            if field.dataType.typeName() in {"binary", "array", "map", "struct"}:
+                continue
+            safe_column = field.name.replace(chr(96), chr(96) * 2)
+            eligible.append((field.name, index))
+            expressions.append(F.approx_count_distinct(F.col(chr(96) + safe_column + chr(96)), 0.05).alias(f"card_{index}"))
+
+        if not expressions:
+            return []
+        aggregate = df.agg(F.count(F.lit(1)).alias("total_rows"), *expressions).first()
+        total_count = aggregate["total_rows"] or 0
         if total_count == 0:
             return []
-        
+
         recommendations = []
-        unsuitable_types = ['binary', 'array', 'map', 'struct']
-        
-        for field in df.schema.fields:
-            col_name = field.name
-            col_type = field.dataType.typeName()
-            
-            if col_type in unsuitable_types:
-                continue
-            
-            distinct_count = df.select(col_name).distinct().count()
-            cardinality_ratio = distinct_count / total_count
-            
-            if 0.1 <= cardinality_ratio <= 0.8:
-                score = 1 - abs(cardinality_ratio - 0.5) / 0.5
-                recommendations.append({
-                    'column': col_name,
-                    'score': score
-                })
-        
-        recommendations.sort(key=lambda x: x['score'], reverse=True)
-        return [r['column'] for r in recommendations[:max_columns]]
-    
+        for column_name, index in eligible:
+            distinct_count = aggregate[f"card_{index}"] or 0
+            ratio = distinct_count / total_count
+            if 0.1 <= ratio <= 0.8:
+                score = 1 - abs(ratio - 0.5) / 0.5
+                recommendations.append({"column": column_name, "score": score})
+        recommendations.sort(key=lambda item: item["score"], reverse=True)
+        return [item["column"] for item in recommendations[:max_columns]]
     def auto_optimize(
         self, 
         table_path: str, 
         zorder_columns: Optional[List[str]] = None,
-        auto_zorder: bool = True,
+        auto_zorder: bool = False,
         dry_run: bool = False,
         force: bool = False
     ) -> OptimizationResult:
@@ -133,6 +138,19 @@ class DeltaOptimizer:
         if before_stats['avg_file_size_mb'] < self.target_file_size_mb * 0.5:
             reasons.append(f"Small files detected: avg {before_stats['avg_file_size_mb']:.1f}MB")
         
+        if not reasons and not force:
+            return OptimizationResult(
+                table_name=table_path,
+                files_before=before_stats['num_files'],
+                files_after=before_stats['num_files'],
+                size_before_mb=before_stats['total_size_mb'],
+                size_after_mb=before_stats['total_size_mb'],
+                duration_seconds=time.time() - start_time,
+                zorder_columns=[],
+                recommendations=["No maintenance threshold exceeded; skipped. Use force=True to override."],
+                files_removed=0,
+                compression_ratio=1.0
+            )
         if auto_zorder and zorder_columns is None:
             self._log("\nAnalyzing columns for Z-ORDER...")
             zorder_columns = self.recommend_zorder_columns(table_path)
