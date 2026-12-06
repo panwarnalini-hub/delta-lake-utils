@@ -1,5 +1,9 @@
-from pyspark.sql import SparkSession
-from delta.tables import DeltaTable
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pyspark.sql import SparkSession
 import time
 from typing import Optional, List, Dict, Any
 from dataclasses import dataclass, asdict
@@ -46,6 +50,7 @@ class DeltaOptimizer:
     
     def analyze_table(self, table_path: str) -> Dict[str, Any]:
         """Analyze table structure and file statistics"""
+        from delta.tables import DeltaTable
         delta_table = DeltaTable.forPath(self.spark, table_path)
         safe_path = table_path.replace(chr(96), chr(96) * 2)
         detail = delta_table.detail().collect()[0]
