@@ -1,6 +1,9 @@
-from pyspark.sql import SparkSession, DataFrame
-from delta.tables import DeltaTable
-from typing import Dict, List, Any
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Dict, List, Any
+
+if TYPE_CHECKING:
+    from pyspark.sql import SparkSession
 from dataclasses import dataclass, asdict
 import time
 
@@ -33,6 +36,7 @@ class DeltaProfiler:
         filter_expr: str = None
     ) -> ProfileResult:
         """Profile read operation performance"""
+        from delta.tables import DeltaTable
         start_time = time.time()
         
         df = self.spark.read.format("delta").load(table_path)
