@@ -5,7 +5,7 @@ with open("README.md", "r", encoding="utf-8") as f:
 
 setup(
     name="delta-lake-utils",
-    version="1.1.0",
+    version="2.0.0",
     author="Nalini Panwar",
     author_email="panwarnalini@gmail.com",
     description="Operational diagnostics and maintenance utilities for Delta Lake",
