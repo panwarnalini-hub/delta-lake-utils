@@ -2,9 +2,9 @@
 
 Operational diagnostics and maintenance utilities for Delta Lake and Databricks environments.
 
-**Release candidate:** 1.1.0 — compatibility and optimizer-safety refresh. This source branch does not itself publish to PyPI.
+**Release candidate:** 2.0.0 — compatibility and optimizer-safety refresh. This source branch does not itself publish to PyPI.
 
-## 1.1.0 changes
+## 2.0.0 changes
 
 - Python support updated to 3.10–3.13.
 - Runtime dependency floors raised for modern Spark-era environments.
@@ -16,7 +16,7 @@ Operational diagnostics and maintenance utilities for Delta Lake and Databricks 
 ## Installation
 
 ```bash
-pip install "delta-lake-utils==1.1.0"
+pip install "delta-lake-utils==2.0.0"
 ```
 
 **Databricks note:** Databricks Runtime ships its own Spark and Delta libraries. Do not blindly install a second `delta-spark` distribution into an existing cluster. Validate against the exact DBR version and install only what the runtime does not provide.
