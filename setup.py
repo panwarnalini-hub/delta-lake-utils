@@ -16,6 +16,7 @@ setup(
     package_dir={"": "src"},
     install_requires=["pyspark>=3.5,<5", "delta-spark>=3.2,<5", "click>=8.1,<9", "pandas>=2.2,<4"],
     entry_points={"console_scripts": ["delta-utils=delta_utils.cli:cli"]},
+    extras_require={"dev": ["pytest>=8.3,<9"]},
     classifiers=[
         "Development Status :: 4 - Beta",
         "Programming Language :: Python :: 3.10",
