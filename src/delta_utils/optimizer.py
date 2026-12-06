@@ -170,6 +170,7 @@ class DeltaOptimizer:
             )
         
         self._log("\nExecuting OPTIMIZE...")
+        from delta.tables import DeltaTable
         delta_table = DeltaTable.forPath(self.spark, table_path)
         
         if zorder_columns:
