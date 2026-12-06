@@ -1,92 +1,70 @@
 # delta-lake-utils
 
-Production-grade utilities for Delta Lake table management and optimization on Databricks.
+Operational diagnostics and maintenance utilities for Delta Lake and Databricks environments.
 
-## What Does This Package Do?
+**Release candidate:** 1.1.0 — compatibility and optimizer-safety refresh. This source branch does not itself publish to PyPI.
 
-Automates Delta Lake table optimization, health monitoring, and pipeline generation for Databricks data engineers.
+## 1.1.0 changes
 
-### Main Features:
-
-1. **Smart OPTIMIZE** - Automatically consolidates small files and improves query performance
-   - Detects when your Delta table has too many small files
-   - Intelligently chooses which columns to Z-ORDER by
-   - Reduces query time by up to 10x
-
-2. **Health Checker** - Diagnoses table problems before they impact production
-   - Identifies small file problems
-   - Detects data skew across partitions
-   - Finds configuration issues
-
-3. **Performance Profiler** - Measures how fast your Delta operations run
-   - Track read/write speeds
-   - Identify bottlenecks
-   - Compare before/after optimization
-
-4. **Medallion Generator** - Auto-creates Bronze/Silver/Gold pipeline code
-   - Generates production-ready notebooks
-   - Follows best practices
-   - Saves hours of boilerplate coding
-
-5. **Unity Catalog Auditor** - Manages permissions and access control
-   - Audits table permissions
-   - Generates permission scripts
-   - Ensures security compliance
+- Python support updated to 3.10–3.13.
+- Runtime dependency floors raised for modern Spark-era environments.
+- Z-ORDER candidate estimation uses one approximate aggregate pass rather than one full distinct-count action per column.
+- Automatic Z-ORDER selection is opt-in. Table layout should be driven by query patterns, not cardinality alone.
+- `force=True` now overrides the maintenance-threshold no-op.
+- Removed the unsupported blanket “up to 10x” performance claim.
 
 ## Installation
+
 ```bash
-pip install delta-lake-utils
+pip install "delta-lake-utils==1.1.0"
 ```
 
-## Quick Start
+**Databricks note:** Databricks Runtime ships its own Spark and Delta libraries. Do not blindly install a second `delta-spark` distribution into an existing cluster. Validate against the exact DBR version and install only what the runtime does not provide.
+
+## Quick start
+
 ```python
 from pyspark.sql import SparkSession
 from delta_utils import DeltaOptimizer
 
 spark = SparkSession.builder.getOrCreate()
 optimizer = DeltaOptimizer(spark)
-
-# Optimize a table - reduces files, improves performance
-result = optimizer.auto_optimize('/mnt/delta/my_table')
-print(f"Optimized! Removed {result.files_removed} files")
+result = optimizer.auto_optimize("/mnt/delta/orders", dry_run=True)
+print(result.to_dict())
 ```
 
-## Use Cases
+Execute maintenance only after reviewing the plan. Automatic Z-ORDER is disabled by default; enable it explicitly only after considering representative query patterns. For Databricks tables, evaluate platform-managed optimization and liquid clustering before manual Z-ORDER.
 
-### Use Case 1: Your queries are slow
-Problem: Delta table has 5000 small files, queries take 10 minutes  
-Solution: Run optimizer, consolidates to 50 files, queries now take 1 minute
+## Components
 
-### Use Case 2: Starting a new data pipeline
-Problem: Need to build Bronze/Silver/Gold architecture from scratch  
-Solution: Use medallion generator, get complete pipeline in 30 seconds
+| Component | Responsibility |
+|---|---|
+| `DeltaOptimizer` | Table statistics, maintenance thresholds, compaction and optional Z-ORDER |
+| `DeltaHealthChecker` | Small-file and table health diagnostics |
+| `DeltaProfiler` | Basic read-operation timing and throughput |
+| `CatalogAuditor` | Unity Catalog grant inspection |
+| `MedallionGenerator` | Starter code templates for medallion layers |
 
-### Use Case 3: Data quality issues
-Problem: Not sure if table is healthy, production keeps failing  
-Solution: Run health checker, get specific recommendations to fix issues
+## Compatibility and release discipline
 
-### Use Case 4: Permission audit required
-Problem: Need to verify all tables have correct access controls  
-Solution: Use catalog auditor to check and fix permissions
+- Python: 3.10–3.13.
+- Spark/Delta: validate the matching Spark and Delta pair supplied by the target runtime.
+- Databricks: test on the exact Databricks Runtime before production rollout.
+- Open-source Spark: test with a matching `pyspark` / `delta-spark` pair.
+- The auditor does not mutate permissions.
+- Optimization is a write operation. Use dry runs and approvals before execution.
 
-## Documentation
+## Limitations
 
-- See [QUICKSTART.md](QUICKSTART.md) for 5-minute tutorial
-- See [EXPLANATION.md](EXPLANATION.md) for detailed use cases
-- See [examples/EXAMPLES.md](examples/EXAMPLES.md) for code examples
+This is a utility library, not an autonomous table-tuning service. It does not infer optimal clustering from query logs, manage grants, or guarantee performance improvements. Benchmark with representative queries and retain before/after evidence.
 
-## Requirements
+## Development
 
-- Python 3.8+
-- PySpark 3.2+
-- Delta Lake 2.0+
-- Databricks Runtime 11.0+ recommended
-
-## Author
-
-Nalini Panwar 
-GitHub: [@panwarnalini-hub](https://github.com/panwarnalini-hub)
+```bash
+pip install -e ".[dev]"
+pytest -q
+```
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) file for details
+MIT
