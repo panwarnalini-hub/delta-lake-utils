@@ -48,7 +48,7 @@ class DeltaProfiler:
         duration = time.time() - start_time
         
         delta_table = DeltaTable.forPath(self.spark, table_path)
-        detail = delta_table.detail().collect()[0]
+        detail = delta_table.detail().collect()[0].asDict(recursive=True)
         total_bytes = detail.get('sizeInBytes', 0)
         
         throughput_rows = row_count / duration if duration > 0 else 0
