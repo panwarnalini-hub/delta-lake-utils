@@ -48,6 +48,11 @@ def test_delta_table_read_write_analyze_zorder_and_optimize(spark, tmp_path):
     assert isinstance(candidates, list)
     assert all(isinstance(column, str) for column in candidates)
 
+    from delta_utils import DeltaHealthChecker
+    health = DeltaHealthChecker(spark, verbose=False).check_table(table_path)
+    assert health["table_path"] == table_path
+    assert health["num_issues"] >= 0
+
     dry_run = optimizer.auto_optimize(table_path, dry_run=True)
     assert dry_run.files_before == dry_run.files_after
 
