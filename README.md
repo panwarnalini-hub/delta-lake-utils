@@ -19,9 +19,23 @@ Operational diagnostics and maintenance utilities for Delta Lake and Databricks 
 pip install "delta-lake-utils==2.0.0"
 ```
 
-**Dependency model:** the base package does not install Spark. On open-source Spark, install `delta-lake-utils[spark]` to add PySpark and Delta Spark. On Databricks Runtime, install the base package only and use the Spark/Delta libraries supplied by the runtime. Do not install a second `delta-spark` distribution into DBR unless explicitly required and validated.
+**Dependency model:** the base package does not install Spark. Select an extra that matches the runtime; do not combine arbitrary Spark and Delta versions.
 
-## Optional Spark dependencies\n\nOpen-source Spark environment:\n\n```bash\npip install "delta-lake-utils[spark]"\n```\n\nDatabricks Runtime: install only `delta-lake-utils`; the cluster provides Spark and Delta.\n\n## Quick start
+| Extra | PySpark | Delta Spark | Intended use |
+|---|---|---|---|
+| `spark35` | `>=3.5,<3.6` | `>=3.2,<3.3` | Open-source Spark 3.5 with Delta 3.2.x |
+| `spark42` | `>=4.2,<4.3` | `>=4.4.1,<4.5` | Open-source Spark 4.2 with Delta 4.4.1 |
+
+Open-source installs:
+
+```bash
+pip install "delta-lake-utils[spark35]"
+# or
+pip install "delta-lake-utils[spark42]"
+```
+
+Databricks Runtime: install the base package only and use the Spark/Delta libraries supplied by the runtime. Do not install a second `delta-spark` distribution into DBR unless explicitly required and validated. The exact DBR compatibility matrix must be verified on the target workspace.
+## Quick start
 
 ```python
 from pyspark.sql import SparkSession
@@ -48,9 +62,9 @@ Execute maintenance only after reviewing the plan. Automatic Z-ORDER is disabled
 ## Compatibility and release discipline
 
 - Python: 3.10–3.13.
-- Spark/Delta: validate the matching Spark and Delta pair supplied by the target runtime.
-- Databricks: test on the exact Databricks Runtime before production rollout.
-- Open-source Spark: test with a matching `pyspark` / `delta-spark` pair.
+- Spark 3.5 / Delta 3.2.x (`spark35`) and Spark 4.2 / Delta 4.4.1 (`spark42`) are exercised by the GitHub Actions integration matrix.
+- Databricks: test on the exact Databricks Runtime before production rollout; managed runtime compatibility is not inferred from the open-source matrix.
+- Never mix arbitrary `pyspark` / `delta-spark` versions; use a matching extra.
 - The auditor does not mutate permissions.
 - Optimization is a write operation. Use dry runs and approvals before execution.
 
