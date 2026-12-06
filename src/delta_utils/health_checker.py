@@ -71,7 +71,7 @@ class DeltaHealthChecker:
         try:
             from delta.tables import DeltaTable
 
-            detail = DeltaTable.forPath(self.spark, table_path).detail().collect()[0]
+            detail = DeltaTable.forPath(self.spark, table_path).detail().collect()[0].asDict(recursive=True)
             total_files = int(detail.get("numFiles", 0) or 0)
             total_bytes = int(detail.get("sizeInBytes", 0) or 0)
             average_mb = (
