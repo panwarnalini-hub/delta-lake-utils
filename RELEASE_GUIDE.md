@@ -14,7 +14,7 @@ The GitHub workflow already requests `id-token: write` and targets the `pypi` en
 ## Release steps after merge
 
 1. Confirm the final PR CI is green, including Python 3.10–3.13 unit/build jobs and both Spark/Delta integration jobs.
-2. Validate the exact target Databricks Runtime(s) in a real workspace and review the approximate-cardinality benchmark.
+2. Review the documented support boundary: the open-source Spark/Delta pairs are CI-tested; Databricks Runtime compatibility has not been certified. Validate the exact target DBR in a real workspace before claiming DBR support or deploying there.
 3. Merge the 2.0.0 PR.
 4. Create and publish a GitHub Release using tag `v2.0.0`.
 5. The `publish.yml` workflow runs tests, builds wheel and sdist, checks distributions with Twine, installs/smoke-tests the wheel, then publishes through PyPI Trusted Publishing.
