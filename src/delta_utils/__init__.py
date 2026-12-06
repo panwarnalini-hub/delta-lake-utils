@@ -6,7 +6,7 @@ from delta_utils.profiler import DeltaProfiler, ProfileResult
 from delta_utils.medallion_generator import MedallionGenerator
 from delta_utils.catalog_auditor import CatalogAuditor
 
-__version__ = "1.1.0"
+__version__ = "2.0.0"
 __all__ = [
     "DeltaOptimizer",
     "OptimizationResult",
