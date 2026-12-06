@@ -20,6 +20,8 @@ jobs:
       - run: pytest -q
       - run: python -m build
       - run: python -m twine check dist/*
+      - run: pip install --force-reinstall --no-deps dist/*.whl
+      - run: python -c "import delta_utils; assert delta_utils.__version__ == '2.0.0'"
 
   spark-delta-compatibility:
     runs-on: ubuntu-latest
