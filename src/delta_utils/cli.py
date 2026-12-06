@@ -1,5 +1,4 @@
 import click
-from pyspark.sql import SparkSession
 
 
 @click.group()
@@ -11,6 +10,7 @@ def cli():
 @cli.command()
 @click.argument('table_path')
 def optimize(table_path):
+    from pyspark.sql import SparkSession
     """Optimize Delta table"""
     from delta_utils import DeltaOptimizer
     
@@ -25,6 +25,7 @@ def optimize(table_path):
 @cli.command()
 @click.argument('table_path')
 def health(table_path):
+    from pyspark.sql import SparkSession
     """Check Delta table health"""
     from delta_utils import DeltaHealthChecker
     
