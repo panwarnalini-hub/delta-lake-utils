@@ -19,9 +19,9 @@ Operational diagnostics and maintenance utilities for Delta Lake and Databricks 
 pip install "delta-lake-utils==2.0.0"
 ```
 
-**Databricks note:** Databricks Runtime ships its own Spark and Delta libraries. Do not blindly install a second `delta-spark` distribution into an existing cluster. Validate against the exact DBR version and install only what the runtime does not provide.
+**Dependency model:** the base package does not install Spark. On open-source Spark, install `delta-lake-utils[spark]` to add PySpark and Delta Spark. On Databricks Runtime, install the base package only and use the Spark/Delta libraries supplied by the runtime. Do not install a second `delta-spark` distribution into DBR unless explicitly required and validated.
 
-## Quick start
+## Optional Spark dependencies\n\nOpen-source Spark environment:\n\n```bash\npip install "delta-lake-utils[spark]"\n```\n\nDatabricks Runtime: install only `delta-lake-utils`; the cluster provides Spark and Delta.\n\n## Quick start
 
 ```python
 from pyspark.sql import SparkSession
