@@ -14,7 +14,7 @@ setup(
     url="https://github.com/panwarnalini-hub/delta-lake-utils",
     packages=find_packages(where="src"),
     package_dir={"": "src"},
-    install_requires=["click>=8.1,<9", "pandas>=2.2,<4"],
+    install_requires=["click>=8.1,<9", "pandas>=2.2,<3"],
     entry_points={"console_scripts": ["delta-utils=delta_utils.cli:cli"]},
     extras_require={
         "spark35": ["pyspark>=3.5,<3.6", "delta-spark>=3.2,<3.3"],
