@@ -59,4 +59,9 @@ def test_delta_table_read_write_analyze_zorder_and_optimize(spark, tmp_path):
     # Exercise the DeltaTable.optimize API against a real local Delta transaction.
     executed = optimizer.auto_optimize(table_path, force=True, dry_run=False)
     assert executed.duration_seconds >= 0
+
+    zordered = optimizer.auto_optimize(
+        table_path, zorder_columns=["region"], force=True, dry_run=False
+    )
+    assert zordered.zorder_columns == ["region"]
     assert spark.read.format("delta").load(table_path).count() == 4
