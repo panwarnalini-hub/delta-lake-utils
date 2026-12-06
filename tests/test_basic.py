@@ -12,4 +12,4 @@ def test_version():
     """Test version is defined"""
     import delta_utils
     assert hasattr(delta_utils, '__version__')
-    assert delta_utils.__version__ == "1.0.0"
+    assert delta_utils.__version__ == "2.0.0"

@@ -1,6 +1,9 @@
-from pyspark.sql import SparkSession
-from delta.tables import DeltaTable
-from typing import Dict, List, Any, Optional
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Dict, List, Any, Optional
+
+if TYPE_CHECKING:
+    from pyspark.sql import SparkSession
 from dataclasses import dataclass
 from enum import Enum
 
@@ -60,41 +63,47 @@ class DeltaHealthChecker:
         }
     
     def _check_small_files(self, table_path: str) -> Optional[HealthIssue]:
-        """Check for excessive small files"""
+        """Flag small-file risk using aggregate Delta transaction metadata.
+
+        Exact per-file sizes are not exposed by DESCRIBE DETAIL. This check therefore
+        reports an average-size heuristic and never claims an exact small-file count.
+        """
         try:
-            query = f"""
-                SELECT 
-                    COUNT(*) as total_files,
-                    SUM(CASE WHEN size < {self.SMALL_FILE_THRESHOLD_MB * 1024 * 1024} 
-                        THEN 1 ELSE 0 END) as small_files
-                FROM delta.`{table_path}`
-            """
-            stats = self.spark.sql(query).collect()[0]
-            
-            small_count = stats['small_files']
-            
-            if small_count >= self.SMALL_FILE_COUNT_CRITICAL:
-                return HealthIssue(
-                    severity=HealthStatus.CRITICAL,
-                    category="Small Files",
-                    message=f"{small_count:,} files smaller than {self.SMALL_FILE_THRESHOLD_MB}MB",
-                    recommendation="Run OPTIMIZE to consolidate files",
-                    metric_value=small_count
-                )
-            elif small_count >= self.SMALL_FILE_COUNT_WARNING:
-                return HealthIssue(
-                    severity=HealthStatus.WARNING,
-                    category="Small Files",
-                    message=f"{small_count:,} small files detected",
-                    recommendation="Consider running OPTIMIZE",
-                    metric_value=small_count
-                )
-            return None
+            from delta.tables import DeltaTable
+
+            detail = DeltaTable.forPath(self.spark, table_path).detail().collect()[0].asDict(recursive=True)
+            total_files = int(detail.get("numFiles", 0) or 0)
+            total_bytes = int(detail.get("sizeInBytes", 0) or 0)
+            average_mb = (
+                total_bytes / total_files / (1024 * 1024) if total_files else 0.0
+            )
+            if average_mb >= self.SMALL_FILE_THRESHOLD_MB:
+                return None
+
+            if total_files >= self.SMALL_FILE_COUNT_CRITICAL:
+                severity = HealthStatus.CRITICAL
+                recommendation = "Review file layout and run an approved OPTIMIZE operation"
+            elif total_files >= self.SMALL_FILE_COUNT_WARNING:
+                severity = HealthStatus.WARNING
+                recommendation = "Review file layout; consider an approved OPTIMIZE operation"
+            else:
+                return None
+
+            return HealthIssue(
+                severity=severity,
+                category="Small Files",
+                message=(
+                    f"{total_files:,} data files with average size {average_mb:.2f}MB "
+                    f"(heuristic threshold: {self.SMALL_FILE_THRESHOLD_MB}MB)"
+                ),
+                recommendation=recommendation,
+                metric_value=total_files,
+            )
         except Exception as e:
             if self.verbose:
                 print(f"Error checking small files: {str(e)}")
             return None
-    
+
     def print_report(self, health_report: Dict[str, Any]):
         """Print formatted health report"""
         print("\n" + "=" * 70)
