@@ -16,7 +16,11 @@ setup(
     package_dir={"": "src"},
     install_requires=["click>=8.1,<9", "pandas>=2.2,<4"],
     entry_points={"console_scripts": ["delta-utils=delta_utils.cli:cli"]},
-    extras_require={"spark": ["pyspark>=3.5,<5", "delta-spark>=3.2,<5"], "dev": ["pytest>=8.3,<9"]},
+    extras_require={
+        "spark35": ["pyspark>=3.5,<3.6", "delta-spark>=3.2,<3.3"],
+        "spark42": ["pyspark>=4.2,<4.3", "delta-spark>=4.4.1,<4.5"],
+        "dev": ["pytest>=8.3,<9"],
+    },
     classifiers=[
         "Development Status :: 4 - Beta",
         "Programming Language :: Python :: 3.10",
