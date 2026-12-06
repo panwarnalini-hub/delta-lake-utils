@@ -91,13 +91,13 @@ class DeltaHealthChecker:
 
             return HealthIssue(
                 severity=severity,
-                category="Small-file risk",
+                category="Small Files",
                 message=(
                     f"{total_files:,} data files with average size {average_mb:.2f}MB "
                     f"(heuristic threshold: {self.SMALL_FILE_THRESHOLD_MB}MB)"
                 ),
                 recommendation=recommendation,
-                metric_value={"num_files": total_files, "average_file_size_mb": average_mb},
+                metric_value=total_files,
             )
         except Exception as e:
             if self.verbose:
