@@ -10,10 +10,10 @@ class MedallionGenerator:
 
 from pyspark.sql import functions as F
 
-source_path = "{source_path}"
-bronze_path = "{bronze_path}"
+source_path = {source_path!r}
+bronze_path = {bronze_path!r}
 
-df = spark.read.format("{source_format}").load(source_path)
+df = spark.read.format({source_format!r}).load(source_path)
 
 bronze_df = df.withColumn("_ingestion_timestamp", F.current_timestamp())
 
@@ -56,7 +56,7 @@ bronze_df.write.format("delta").mode("append").save(bronze_path)
         notebook_content = template.format(**context)
         
         output_path = os.path.join(output_dir, f"{table_name}_{layer}.py")
-        with open(output_path, 'w') as f:
+        with open(output_path, 'w', encoding='utf-8') as f:
             f.write(notebook_content)
         
         return output_path
